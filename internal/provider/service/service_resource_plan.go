@@ -179,7 +179,7 @@ func listedUsers(ctx context.Context, users types.Set) ([]string, diag.Diagnosti
 // read-back is reported as inconsistent with the plan.
 func markCredentialsUnknownOnRotation(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	// Only an existing service can rotate; on create the passwords are already unknown.
-	if req.State.Raw.IsNull() {
+	if req.State.Raw.IsNull() || !hasBeenRead(ctx, req.State, &resp.Diagnostics) {
 		return
 	}
 
@@ -250,4 +250,12 @@ func hasCredential(ctx context.Context, state tfsdk.State, user string, diags *d
 		return false
 	}
 	return true
+}
+
+// hasBeenRead is false for the state a failed create leaves (only the id is known): the service
+// has no credentials to rotate, and the next apply replaces it.
+func hasBeenRead(ctx context.Context, state tfsdk.State, diags *diag.Diagnostics) bool {
+	var messageVpn basetypes.ObjectValue
+	diags.Append(state.GetAttribute(ctx, path.Root("message_vpn"), &messageVpn)...)
+	return !messageVpn.IsNull()
 }

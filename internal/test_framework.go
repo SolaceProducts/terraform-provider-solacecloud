@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"sync"
@@ -23,7 +24,10 @@ import (
 // This is a test framework for the Solace Cloud Terraform provider.
 // All shared test code should be saved in this file.
 
-const eventBrokerServicesPath = "/api/v2/missionControl/eventBrokerServices/"
+const (
+	eventBrokerServicesPath = "/api/v2/missionControl/eventBrokerServices/"
+	operationsPath          = "/operations/"
+)
 
 const (
 	connectionEndpointsPath = "/connectionEndpoints/"
@@ -285,7 +289,7 @@ func (provider *TestInstance) registerServiceOperation(serviceId, operationId, o
 		errorBlock = `{"message": "` + operationError + `"}`
 	}
 	httpmock.RegisterResponder("GET",
-		provider.baseUrl+eventBrokerServicesPath+serviceId+"/operations/"+operationId,
+		provider.baseUrl+eventBrokerServicesPath+serviceId+operationsPath+operationId,
 		JsonResponder(200, `{
     "data": {
         "id": "`+operationId+`",
@@ -445,6 +449,215 @@ func (m *LdapManagementAccessMock) delete(r *http.Request) (*http.Response, erro
 	return m.accepted(r, "deleteLdapManagementAccess")
 }
 
+// Follows the maas-core behaviour: "default" is not found until it is first written, PATCH merges
+// into the stored profile, fields never sent are absent, and adminPassword is never returned.
+type LdapAuthenticationProfileMock struct {
+	serviceId string
+	access    *LdapManagementAccessMock
+	mu        sync.Mutex
+	profiles  map[string]map[string]json.RawMessage
+	requests  []LdapAuthenticationProfileRequest
+
+	trackJobs     bool
+	jobs          int
+	jobInProgress string
+}
+
+type LdapAuthenticationProfileRequest struct {
+	Method, Name string
+	Body         map[string]json.RawMessage
+}
+
+func (m *LdapAuthenticationProfileMock) Exists(name string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.profiles[name] != nil
+}
+
+func (m *LdapAuthenticationProfileMock) Field(name, field string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return string(m.profiles[name][field])
+}
+
+func (m *LdapAuthenticationProfileMock) Seed(name string, fields map[string]json.RawMessage) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.profiles[name] = fields
+}
+
+func (m *LdapAuthenticationProfileMock) Remove(name string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.profiles, name)
+}
+
+func (m *LdapAuthenticationProfileMock) Requests() []LdapAuthenticationProfileRequest {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]LdapAuthenticationProfileRequest(nil), m.requests...)
+}
+
+// access may be nil; when set, deleting "management" fails while it is configured, as on the real API.
+func (provider *TestInstance) SetupLdapAuthenticationProfileMocks(serviceId string, access *LdapManagementAccessMock) *LdapAuthenticationProfileMock {
+	url := provider.baseUrl + eventBrokerServicesPath + serviceId + "/ldapAuthenticationProfiles"
+	byName := `=~^` + regexp.QuoteMeta(url) + `/([^/]+)$`
+	mock := &LdapAuthenticationProfileMock{serviceId: serviceId, access: access, profiles: map[string]map[string]json.RawMessage{}}
+
+	provider.registerServiceOperation(serviceId, ldapProfileOperationId, "")
+	httpmock.RegisterResponder("POST", url, mock.create)
+	httpmock.RegisterResponder("GET", byName, mock.get)
+	httpmock.RegisterResponder("PATCH", byName, mock.update)
+	httpmock.RegisterResponder("DELETE", byName, mock.delete)
+	return mock
+}
+
+const ldapProfileOperationId = "ldap-authentication-profile-operation-123"
+
+func (m *LdapAuthenticationProfileMock) notFound(r *http.Request, name string) (*http.Response, error) {
+	return JsonResponder(404, `{"message": "Could not find LDAP authentication profile `+name+` for event broker service `+m.serviceId+`.", "errorId": "mock"}`)(r)
+}
+
+// TrackJobs makes a write fail with 409 while an earlier operation has not been polled to completion,
+// as the real API does. It is opt-in because the failed-operation tests replace the operation responder.
+func (m *LdapAuthenticationProfileMock) TrackJobs(provider *TestInstance) {
+	m.mu.Lock()
+	m.trackJobs = true
+	m.mu.Unlock()
+	httpmock.RegisterResponder("GET",
+		`=~^`+regexp.QuoteMeta(provider.baseUrl+eventBrokerServicesPath+m.serviceId+operationsPath)+`(ldap-profile-job-\d+)$`,
+		func(r *http.Request) (*http.Response, error) {
+			id := httpmock.MustGetSubmatch(r, 1)
+			m.mu.Lock()
+			if m.jobInProgress == id {
+				m.jobInProgress = ""
+			}
+			m.mu.Unlock()
+			return JsonResponder(200, `{"data": {"id": "`+id+`", "type": "operation", "resourceId": "`+m.serviceId+`", "resourceType": "service", "status": "SUCCEEDED", "error": null}}`)(r)
+		})
+}
+
+func (m *LdapAuthenticationProfileMock) busy(r *http.Request) (*http.Response, error) {
+	return JsonResponder(409, `{"message": "Job `+m.jobInProgress+` is still in progress", "errorId": "mock"}`)(r)
+}
+
+func (m *LdapAuthenticationProfileMock) accepted(r *http.Request, operationType string) (*http.Response, error) {
+	if !m.trackJobs {
+		return JsonResponder(202, serviceOperationResponse(ldapProfileOperationId, m.serviceId, operationType))(r)
+	}
+	m.jobs++
+	m.jobInProgress = fmt.Sprintf("ldap-profile-job-%d", m.jobs)
+	return JsonResponder(202, serviceOperationResponse(m.jobInProgress, m.serviceId, operationType))(r)
+}
+
+func (m *LdapAuthenticationProfileMock) get(r *http.Request) (*http.Response, error) {
+	name := httpmock.MustGetSubmatch(r, 1)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	profile := m.profiles[name]
+	if profile == nil {
+		return m.notFound(r, name)
+	}
+	data := map[string]json.RawMessage{
+		"id":   json.RawMessage(strconv.Quote(name)),
+		"name": json.RawMessage(strconv.Quote(name)),
+		"type": json.RawMessage(`"ldapProfile"`),
+	}
+	for k, v := range profile {
+		if k != "adminPassword" {
+			data[k] = v
+		}
+	}
+	body, _ := json.Marshal(data)
+	return JsonResponder(200, `{"data": `+string(body)+`, "meta": {}}`)(r)
+}
+
+func (m *LdapAuthenticationProfileMock) create(r *http.Request) (*http.Response, error) {
+	body, ok := readJsonObject(r)
+	if !ok {
+		return JsonResponder(400, `{"message": "invalid body", "errorId": "mock"}`)(r)
+	}
+	var name string
+	_ = json.Unmarshal(body["name"], &name)
+	if name == "default" {
+		return JsonResponder(400, `{"message": "The default LDAP authentication profile already exists on every event broker service. Use the PATCH API to change it.", "errorId": "mock"}`)(r)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.jobInProgress != "" {
+		return m.busy(r)
+	}
+	m.requests = append(m.requests, LdapAuthenticationProfileRequest{"POST", name, body})
+	if m.profiles[name] != nil {
+		return JsonResponder(409, `{"message": "LDAP authentication profile `+name+` already exists on event broker service `+m.serviceId+`. Use the PATCH API to update it.", "errorId": "mock"}`)(r)
+	}
+	count := len(m.profiles)
+	if m.profiles["default"] == nil {
+		count++
+	}
+	if count >= 9 {
+		return JsonResponder(400, `{"message": "Event broker service `+m.serviceId+` already has 9 LDAP authentication profiles, which is the maximum the event broker supports. The count includes the 'default' profile, which every event broker service has. Delete a profile before creating another one.", "errorId": "mock"}`)(r)
+	}
+	profile := map[string]json.RawMessage{}
+	for k, v := range body {
+		if k != "name" {
+			profile[k] = v
+		}
+	}
+	m.profiles[name] = profile
+	return m.accepted(r, "createLdapAuthenticationProfile")
+}
+
+func (m *LdapAuthenticationProfileMock) update(r *http.Request) (*http.Response, error) {
+	name := httpmock.MustGetSubmatch(r, 1)
+	body, ok := readJsonObject(r)
+	if !ok || len(body) == 0 {
+		return JsonResponder(400, `{"message": "The request body must contain at least one field to change.", "errorId": "mock"}`)(r)
+	}
+	if string(body["adminPassword"]) == `""` {
+		return JsonResponder(400, `{"message": "adminPassword cannot be blank.", "errorId": "mock"}`)(r)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.jobInProgress != "" {
+		return m.busy(r)
+	}
+	m.requests = append(m.requests, LdapAuthenticationProfileRequest{"PATCH", name, body})
+	profile := m.profiles[name]
+	if profile == nil {
+		if name != "default" {
+			return m.notFound(r, name)
+		}
+		profile = map[string]json.RawMessage{}
+		m.profiles[name] = profile
+	}
+	for k, v := range body {
+		profile[k] = v
+	}
+	return m.accepted(r, "updateLdapAuthenticationProfile")
+}
+
+func (m *LdapAuthenticationProfileMock) delete(r *http.Request) (*http.Response, error) {
+	name := httpmock.MustGetSubmatch(r, 1)
+	if name == "default" {
+		return JsonResponder(400, `{"message": "The default LDAP authentication profile cannot be deleted.", "errorId": "mock"}`)(r)
+	}
+	if name == "management" && m.access != nil && m.access.Configured() {
+		return JsonResponder(409, `{"message": "The management LDAP authentication profile cannot be deleted while LDAP management access is configured. Delete the LDAP management access configuration first.", "errorId": "mock"}`)(r)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.jobInProgress != "" {
+		return m.busy(r)
+	}
+	m.requests = append(m.requests, LdapAuthenticationProfileRequest{"DELETE", name, nil})
+	if m.profiles[name] == nil {
+		return m.notFound(r, name)
+	}
+	delete(m.profiles, name)
+	return m.accepted(r, "deleteLdapAuthenticationProfile")
+}
+
 func readJsonObject(r *http.Request) (map[string]json.RawMessage, bool) {
 	if r.Body == nil {
 		return nil, false
@@ -546,7 +759,7 @@ func (provider *TestInstance) SetupPasswordResetMocks(params ConfigurableParams,
 	current.PasswordGenerations = copyGenerations(params.PasswordGenerations)
 
 	httpmock.RegisterResponder("GET",
-		provider.baseUrl+eventBrokerServicesPath+params.ServiceId+"/operations/"+operationId,
+		provider.baseUrl+eventBrokerServicesPath+params.ServiceId+operationsPath+operationId,
 		JsonResponder(200, `{
     "data": {
         "id": "`+operationId+`",

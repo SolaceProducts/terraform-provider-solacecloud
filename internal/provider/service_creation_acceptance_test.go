@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/jarcoal/httpmock"
 	"github.com/labstack/gommon/random"
 )
 
@@ -301,4 +302,10 @@ resource "solacecloud_service" "%s" {
 		},
 	})
 
+	// The failed service was saved to state, so the test's destroy must delete it instead of leaking
+	// it. Checked here, because the harness skips CheckDestroy when the state is empty.
+	deleteCall := "DELETE " + instance.GetBaseURL() + "/api/v2/missionControl/eventBrokerServices/failed-service-id"
+	if calls := httpmock.GetCallCountInfo()[deleteCall]; calls != 1 {
+		t.Errorf("expected destroy to delete the failed service once, got %d delete calls", calls)
+	}
 }

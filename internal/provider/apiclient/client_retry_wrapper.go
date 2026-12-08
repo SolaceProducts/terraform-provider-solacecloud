@@ -1,6 +1,7 @@
 package apiclient
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -40,6 +41,13 @@ type CRUDClientWithResponses interface {
 	CreateLdapManagementAccessWithResponse(ctx context.Context, serviceId string, body mc.CreateLdapManagementAccessJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.CreateLdapManagementAccessResponse, error)
 	UpdateLdapManagementAccessWithResponse(ctx context.Context, serviceId string, body mc.UpdateLdapManagementAccessJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.UpdateLdapManagementAccessResponse, error)
 	DeleteLdapManagementAccessWithResponse(ctx context.Context, serviceId string, reqEditors ...mc.RequestEditorFn) (*mc.DeleteLdapManagementAccessResponse, error)
+
+	// LDAP authentication profile operations
+	GetLdapAuthenticationProfilesWithResponse(ctx context.Context, serviceId string, params *mc.GetLdapAuthenticationProfilesParams, reqEditors ...mc.RequestEditorFn) (*mc.GetLdapAuthenticationProfilesResponse, error)
+	GetLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...mc.RequestEditorFn) (*mc.GetLdapAuthenticationProfileResponse, error)
+	CreateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, body mc.CreateLdapAuthenticationProfileJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.CreateLdapAuthenticationProfileResponse, error)
+	UpdateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, body mc.UpdateLdapAuthenticationProfileJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.UpdateLdapAuthenticationProfileResponse, error)
+	DeleteLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...mc.RequestEditorFn) (*mc.DeleteLdapAuthenticationProfileResponse, error)
 
 	// Connection Endpoint operations
 	CreateConnectionEndpointWithResponse(ctx context.Context, serviceId string, body mc.CreateConnectionEndpointJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.CreateConnectionEndpointResponse, error)
@@ -144,15 +152,24 @@ func (w *RetryableClientWithResponses) DeleteServiceWithResponse(ctx context.Con
 	}, w.maxRetries, w.waitSeconds)
 }
 
+// A reader is used up by the first attempt, so each retry gets a new reader over the same bytes.
 func (w *RetryableClientWithResponses) UpdateServiceWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...mc.RequestEditorFn) (*mc.UpdateServiceResponse, error) {
+	raw, err := io.ReadAll(body)
+	if err != nil {
+		return nil, err
+	}
 	return retry(ctx, func() (*mc.UpdateServiceResponse, error) {
-		return w.api.UpdateServiceWithBodyWithResponse(ctx, id, contentType, body, reqEditors...)
+		return w.api.UpdateServiceWithBodyWithResponse(ctx, id, contentType, bytes.NewReader(raw), reqEditors...)
 	}, w.maxRetries, w.waitSeconds)
 }
 
 func (w *RetryableClientWithResponses) UpdateMessageSpoolWithBodyWithResponse(ctx context.Context, serviceId string, contentType string, body io.Reader, reqEditors ...mc.RequestEditorFn) (*mc.UpdateMessageSpoolResponse, error) {
+	raw, err := io.ReadAll(body)
+	if err != nil {
+		return nil, err
+	}
 	return retry(ctx, func() (*mc.UpdateMessageSpoolResponse, error) {
-		return w.api.UpdateMessageSpoolWithBodyWithResponse(ctx, serviceId, contentType, body, reqEditors...)
+		return w.api.UpdateMessageSpoolWithBodyWithResponse(ctx, serviceId, contentType, bytes.NewReader(raw), reqEditors...)
 	}, w.maxRetries, w.waitSeconds)
 }
 
@@ -208,6 +225,37 @@ func (w *RetryableClientWithResponses) UpdateLdapManagementAccessWithResponse(ct
 func (w *RetryableClientWithResponses) DeleteLdapManagementAccessWithResponse(ctx context.Context, serviceId string, reqEditors ...mc.RequestEditorFn) (*mc.DeleteLdapManagementAccessResponse, error) {
 	return retry(ctx, func() (*mc.DeleteLdapManagementAccessResponse, error) {
 		return w.api.DeleteLdapManagementAccessWithResponse(ctx, serviceId, reqEditors...)
+	}, w.maxRetries, w.waitSeconds)
+}
+
+// LDAP authentication profile operations
+func (w *RetryableClientWithResponses) GetLdapAuthenticationProfilesWithResponse(ctx context.Context, serviceId string, params *mc.GetLdapAuthenticationProfilesParams, reqEditors ...mc.RequestEditorFn) (*mc.GetLdapAuthenticationProfilesResponse, error) {
+	return retry(ctx, func() (*mc.GetLdapAuthenticationProfilesResponse, error) {
+		return w.api.GetLdapAuthenticationProfilesWithResponse(ctx, serviceId, params, reqEditors...)
+	}, w.maxRetries, w.waitSeconds)
+}
+
+func (w *RetryableClientWithResponses) GetLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...mc.RequestEditorFn) (*mc.GetLdapAuthenticationProfileResponse, error) {
+	return retry(ctx, func() (*mc.GetLdapAuthenticationProfileResponse, error) {
+		return w.api.GetLdapAuthenticationProfileWithResponse(ctx, serviceId, profileName, reqEditors...)
+	}, w.maxRetries, w.waitSeconds)
+}
+
+func (w *RetryableClientWithResponses) CreateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, body mc.CreateLdapAuthenticationProfileJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.CreateLdapAuthenticationProfileResponse, error) {
+	return retry(ctx, func() (*mc.CreateLdapAuthenticationProfileResponse, error) {
+		return w.api.CreateLdapAuthenticationProfileWithResponse(ctx, serviceId, body, reqEditors...)
+	}, w.maxRetries, w.waitSeconds)
+}
+
+func (w *RetryableClientWithResponses) UpdateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, body mc.UpdateLdapAuthenticationProfileJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.UpdateLdapAuthenticationProfileResponse, error) {
+	return retry(ctx, func() (*mc.UpdateLdapAuthenticationProfileResponse, error) {
+		return w.api.UpdateLdapAuthenticationProfileWithResponse(ctx, serviceId, profileName, body, reqEditors...)
+	}, w.maxRetries, w.waitSeconds)
+}
+
+func (w *RetryableClientWithResponses) DeleteLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...mc.RequestEditorFn) (*mc.DeleteLdapAuthenticationProfileResponse, error) {
+	return retry(ctx, func() (*mc.DeleteLdapAuthenticationProfileResponse, error) {
+		return w.api.DeleteLdapAuthenticationProfileWithResponse(ctx, serviceId, profileName, reqEditors...)
 	}, w.maxRetries, w.waitSeconds)
 }
 

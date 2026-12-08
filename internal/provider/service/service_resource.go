@@ -16,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -24,6 +25,7 @@ import (
 // Error message constants
 const (
 	errReadingDefaultConnectionEndpoint = "Error Reading Default Connection Endpoint"
+	errServiceHasNoBroker               = "Service Has No Broker"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -54,46 +56,7 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	///////////////////////////////////////////////
 	// Send SCService Create Request
 	///////////////////////////////////////////////
-	varServiceBody := missioncontrol.CreateServiceRequest{
-		Name:         data.Name.ValueString(),
-		DatacenterId: data.DatacenterId.ValueString(),
-	}
-
-	// Add default connection endpoint if configured for service create (POST request)
-	if defaultEndpoint := r.buildConnectionEndpointRequest(ctx, &data); defaultEndpoint != nil {
-		varServiceBody.ServiceConnectionEndpoints = &[]missioncontrol.ConnectionEndpoint{*defaultEndpoint}
-	}
-	if util.IsKnown(data.MateLinkEncryption) {
-		varServiceBody.RedundancyGroupSslEnabled = data.MateLinkEncryption.ValueBoolPointer()
-	}
-	if util.IsKnown(data.MessageVpnName) {
-		varServiceBody.MsgVpnName = data.MessageVpnName.ValueStringPointer()
-	}
-	if util.IsKnown(data.MaxSpoolUsage) {
-		maxSpoolUsage := int32(data.MaxSpoolUsage.ValueInt64())
-		varServiceBody.MaxSpoolUsage = &maxSpoolUsage
-	}
-	if util.IsKnown(data.EventBrokerVersion) {
-		varServiceBody.EventBrokerVersion = data.EventBrokerVersion.ValueStringPointer()
-	}
-	if util.IsKnown(data.ClusterName) {
-		varServiceBody.ClusterName = data.ClusterName.ValueStringPointer()
-	}
-	if util.IsKnown(data.DmrEnabled) {
-		varServiceBody.DmrEnabled = data.DmrEnabled.ValueBoolPointer()
-	}
-	if util.IsKnown(data.CustomRouterName) {
-		varServiceBody.CustomRouterName = data.CustomRouterName.ValueStringPointer()
-	}
-	if util.IsKnown(data.ServiceClassId) {
-		varServiceBody.ServiceClassId = missioncontrol.ServiceClassId(data.ServiceClassId.ValueString())
-	}
-	if util.IsKnown(data.EnvironmentId) {
-		varServiceBody.EnvironmentId = data.EnvironmentId.ValueStringPointer()
-	}
-	if util.IsKnown(data.Locked) {
-		varServiceBody.Locked = data.Locked.ValueBoolPointer()
-	}
+	varServiceBody := r.buildCreateServiceRequest(ctx, &data)
 
 	apiClientCreateResp, err := r.APIClient.CreateServiceWithResponse(ctx, varServiceBody)
 	if err != nil {
@@ -123,60 +86,23 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	var resData = apiClientCreateResp.JSON202.Data
 	var serviceResourceID = *resData.ResourceId
 
-	// Save SC Resource Values into the Terraform state.
 	data.Id = types.StringValue(serviceResourceID)
 
 	tflog.Info(ctx, fmt.Sprintf("Service Resource ID: %s", serviceResourceID))
 
-	//////////////////////////////////////////////////////
-	// Wait & Check if SCService is still being created
-	//////////////////////////////////////////////////////
+	// The service exists from here on. Record it now, so a create that does not complete is kept
+	// in state (Terraform marks it tainted) and the next apply or destroy deletes it.
+	resp.Diagnostics.Append(saveAcceptedService(ctx, &resp.State, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	//Send Empty Params, we only need basic Info
-	createServParam := missioncontrol.GetServiceParams{}
-
-	for {
-
-		apiClientStatusResp, err := r.APIClient.GetServiceWithResponse(ctx, serviceResourceID, &createServParam)
-		if err != nil {
-			return
-		}
-
-		if apiClientStatusResp.StatusCode() != http.StatusOK {
-			if apiClientStatusResp.StatusCode() == http.StatusUnauthorized {
-				resp.Diagnostics.AddError(
-					"Authentication Failed During Service Status Check",
-					"Received HTTP 401 Unauthorized while checking service creation status. "+
-						"This may indicate that your API token has expired or been revoked during the service creation process. "+
-						"Verify your authentication configuration and try again.",
-				)
-				return
-			}
-			resp.Diagnostics.AddError(
-				"Failed to get service while waiting for service creation to complete.",
-				fmt.Sprintf("Expected HTTP 200 but received %d while waiting for service to complete", apiClientStatusResp.StatusCode()),
-			)
-			return
-		}
-
-		var SCServiceStatus = *apiClientStatusResp.JSON200.Data.CreationState
-
-		tflog.Trace(ctx, fmt.Sprintf("Service STATUS Http Response body: %s", apiClientStatusResp.Body))
-
-		if SCServiceStatus == missioncontrol.FAILED {
-			resp.Diagnostics.AddError(
-				"Resource Creation FAILED",
-				fmt.Sprintf("Received creationState as: %s from the GetService API Request", SCServiceStatus),
-			)
-			return
-		}
-		if SCServiceStatus == missioncontrol.COMPLETED {
-			tflog.Info(ctx, fmt.Sprintf("Service Status reported as %s, finished Waiting", missioncontrol.OperationStatusSUCCEEDED))
-			break
-		}
-
-		tflog.Info(ctx, fmt.Sprintf("Waiting for Service Status: %s to Complete", SCServiceStatus))
-		time.Sleep(time.Duration(r.APIPollingInterval) * time.Second)
+	resp.Diagnostics.Append(r.waitForServiceCreation(ctx, serviceResourceID)...)
+	if resp.Diagnostics.HasError() {
+		resp.Diagnostics.AddWarning("Service Kept in State as Tainted",
+			fmt.Sprintf("Service %s was created but did not complete. Terraform keeps it in the state as tainted: "+
+				"the next terraform apply deletes it and creates a new one, and terraform destroy deletes it.", serviceResourceID))
+		return
 	}
 
 	var assumedState ServiceResourceModel
@@ -222,6 +148,123 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	tflog.Trace(ctx, "##### Created Solace Cloud Resources #####")
 }
 
+// buildCreateServiceRequest maps the planned attributes to the create request body.
+func (r *ServiceResource) buildCreateServiceRequest(ctx context.Context, data *ServiceResourceModel) missioncontrol.CreateServiceRequest {
+	varServiceBody := missioncontrol.CreateServiceRequest{
+		Name:         data.Name.ValueString(),
+		DatacenterId: data.DatacenterId.ValueString(),
+	}
+
+	// Add default connection endpoint if configured for service create (POST request)
+	if defaultEndpoint := r.buildConnectionEndpointRequest(ctx, data); defaultEndpoint != nil {
+		varServiceBody.ServiceConnectionEndpoints = &[]missioncontrol.ConnectionEndpoint{*defaultEndpoint}
+	}
+	if util.IsKnown(data.MateLinkEncryption) {
+		varServiceBody.RedundancyGroupSslEnabled = data.MateLinkEncryption.ValueBoolPointer()
+	}
+	if util.IsKnown(data.MessageVpnName) {
+		varServiceBody.MsgVpnName = data.MessageVpnName.ValueStringPointer()
+	}
+	if util.IsKnown(data.MaxSpoolUsage) {
+		maxSpoolUsage := int32(data.MaxSpoolUsage.ValueInt64())
+		varServiceBody.MaxSpoolUsage = &maxSpoolUsage
+	}
+	if util.IsKnown(data.EventBrokerVersion) {
+		varServiceBody.EventBrokerVersion = data.EventBrokerVersion.ValueStringPointer()
+	}
+	if util.IsKnown(data.ClusterName) {
+		varServiceBody.ClusterName = data.ClusterName.ValueStringPointer()
+	}
+	if util.IsKnown(data.DmrEnabled) {
+		varServiceBody.DmrEnabled = data.DmrEnabled.ValueBoolPointer()
+	}
+	if util.IsKnown(data.CustomRouterName) {
+		varServiceBody.CustomRouterName = data.CustomRouterName.ValueStringPointer()
+	}
+	if util.IsKnown(data.ServiceClassId) {
+		varServiceBody.ServiceClassId = missioncontrol.ServiceClassId(data.ServiceClassId.ValueString())
+	}
+	if util.IsKnown(data.EnvironmentId) {
+		varServiceBody.EnvironmentId = data.EnvironmentId.ValueStringPointer()
+	}
+	if util.IsKnown(data.Locked) {
+		varServiceBody.Locked = data.Locked.ValueBoolPointer()
+	}
+	return varServiceBody
+}
+
+// saveAcceptedService records the id and the required attributes of a service whose create was
+// accepted. Every other attribute stays null until the service is read back. custom_router_name
+// is kept too, because its plan modifier rejects any change from the state, null included.
+func saveAcceptedService(ctx context.Context, state *tfsdk.State, plan *ServiceResourceModel) diag.Diagnostics {
+	var diags diag.Diagnostics
+	diags.Append(state.SetAttribute(ctx, path.Root("id"), plan.Id)...)
+	diags.Append(state.SetAttribute(ctx, path.Root("name"), plan.Name)...)
+	diags.Append(state.SetAttribute(ctx, path.Root("datacenter_id"), plan.DatacenterId)...)
+	if util.IsKnown(plan.CustomRouterName) {
+		diags.Append(state.SetAttribute(ctx, path.Root("custom_router_name"), plan.CustomRouterName)...)
+	}
+	return diags
+}
+
+// waitForServiceCreation polls the service until its creationState is COMPLETED.
+func (r *ServiceResource) waitForServiceCreation(ctx context.Context, serviceResourceID string) diag.Diagnostics {
+	var diags diag.Diagnostics
+	//Send Empty Params, we only need basic Info
+	createServParam := missioncontrol.GetServiceParams{}
+
+	for {
+		apiClientStatusResp, err := r.APIClient.GetServiceWithResponse(ctx, serviceResourceID, &createServParam)
+		if err != nil {
+			diags.AddError(
+				"Failed to get service while waiting for service creation to complete.",
+				fmt.Sprintf("Could not get the status of service %s: %s", serviceResourceID, err),
+			)
+			return diags
+		}
+
+		if apiClientStatusResp.StatusCode() != http.StatusOK {
+			addCreationStatusError(&diags, apiClientStatusResp.StatusCode())
+			return diags
+		}
+
+		var SCServiceStatus = *apiClientStatusResp.JSON200.Data.CreationState
+
+		tflog.Trace(ctx, fmt.Sprintf("Service STATUS Http Response body: %s", apiClientStatusResp.Body))
+
+		if SCServiceStatus == missioncontrol.FAILED {
+			diags.AddError(
+				"Resource Creation FAILED",
+				fmt.Sprintf("Received creationState as: %s from the GetService API Request", SCServiceStatus),
+			)
+			return diags
+		}
+		if SCServiceStatus == missioncontrol.COMPLETED {
+			tflog.Info(ctx, fmt.Sprintf("Service Status reported as %s, finished Waiting", missioncontrol.OperationStatusSUCCEEDED))
+			return diags
+		}
+
+		tflog.Info(ctx, fmt.Sprintf("Waiting for Service Status: %s to Complete", SCServiceStatus))
+		time.Sleep(time.Duration(r.APIPollingInterval) * time.Second)
+	}
+}
+
+func addCreationStatusError(diags *diag.Diagnostics, statusCode int) {
+	if statusCode == http.StatusUnauthorized {
+		diags.AddError(
+			"Authentication Failed During Service Status Check",
+			"Received HTTP 401 Unauthorized while checking service creation status. "+
+				"This may indicate that your API token has expired or been revoked during the service creation process. "+
+				"Verify your authentication configuration and try again.",
+		)
+		return
+	}
+	diags.AddError(
+		"Failed to get service while waiting for service creation to complete.",
+		fmt.Sprintf("Expected HTTP 200 but received %d while waiting for service to complete", statusCode),
+	)
+}
+
 // Reads the data and sets the data on the "data" object. if DefaultEndpointIsDefined, then reads and sets that also.
 func (r *ServiceResource) readDataInternal(ctx context.Context, currentState *ServiceResourceModel, initialPlan *ServiceResourceModel) *diag.Diagnostics {
 	serviceResourceID := currentState.Id.ValueString()
@@ -259,6 +302,12 @@ func (r *ServiceResource) readDataInternal(ctx context.Context, currentState *Se
 	tflog.Info(ctx, fmt.Sprintf("Response Data: %+v", respData))
 
 	var respBroker = respData.Broker
+	if !hasMessageVpn(respBroker) {
+		// A service whose create FAILED can have no broker or Message VPN yet.
+		diagnostics.AddError(errServiceHasNoBroker, fmt.Sprintf("Service %s has no broker details (creationState: %s).",
+			serviceResourceID, creationStateOf(respData)))
+		return &diagnostics
+	}
 
 	var respMsgVPN = (*respBroker.MsgVpns)[0]
 
@@ -489,6 +538,17 @@ func (r *ServiceResource) findEndpointId(ctx context.Context, currentState *Serv
 	return id, nil, false
 }
 
+func hasMessageVpn(broker *missioncontrol.Broker) bool {
+	return broker != nil && broker.MsgVpns != nil && len(*broker.MsgVpns) > 0
+}
+
+func creationStateOf(service missioncontrol.Service) string {
+	if service.CreationState == nil {
+		return "unknown"
+	}
+	return string(*service.CreationState)
+}
+
 func determineCustomRouterName(primaryRouterName *string) string {
 	if strings.Contains(*primaryRouterName, "primarycn") {
 		return strings.Split(*primaryRouterName, "primarycn")[0]
@@ -504,6 +564,9 @@ func (r *ServiceResource) Read(ctx context.Context, req resource.ReadRequest, re
 	resp.Diagnostics.Append(resp.State.Get(ctx, &data)...)
 
 	diags := r.readDataInternal(ctx, &data, nil)
+	if keepServiceWithoutBroker(diags, &resp.Diagnostics) {
+		return
+	}
 	if diags.HasError() {
 		// Check if the error is because the service doesn't exist
 		for _, diagnostic := range *diags {
@@ -523,6 +586,19 @@ func (r *ServiceResource) Read(ctx context.Context, req resource.ReadRequest, re
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// keepServiceWithoutBroker leaves the prior state as it is when the service has no broker, which
+// is what a failed create leaves behind, so the next apply replaces it or destroy deletes it.
+func keepServiceWithoutBroker(readDiags, respDiags *diag.Diagnostics) bool {
+	for _, d := range readDiags.Errors() {
+		if d.Summary() == errServiceHasNoBroker {
+			respDiags.AddWarning(errServiceHasNoBroker, d.Detail()+
+				" The service is kept in state as it is. Run terraform apply to replace it, or terraform destroy to delete it.")
+			return true
+		}
+	}
+	return false
+}
+
 func (r *ServiceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data ServiceResourceModel
 
@@ -538,6 +614,12 @@ func (r *ServiceResource) Delete(ctx context.Context, req resource.DeleteRequest
 	apiClientResp, err := r.APIClient.DeleteServiceWithResponse(ctx, serviceId)
 	if err != nil {
 		resp.Diagnostics.AddError("An internal error has occurred", err.Error())
+		return
+	}
+
+	// Only an API "not found" answer means the service is gone; a bare 404 (a wrong base_url) still fails.
+	if apiClientResp.StatusCode() == http.StatusNotFound && apiClientResp.JSON404 != nil {
+		tflog.Warn(ctx, fmt.Sprintf("Service %s is already deleted", serviceId))
 		return
 	}
 

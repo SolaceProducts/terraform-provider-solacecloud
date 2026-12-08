@@ -80,6 +80,26 @@ func (m *MockAPIClient) DeleteLdapManagementAccessWithResponse(ctx context.Conte
 	return nil, errors.New("not implemented")
 }
 
+func (m *MockAPIClient) GetLdapAuthenticationProfilesWithResponse(ctx context.Context, serviceId string, params *missioncontrol.GetLdapAuthenticationProfilesParams, reqEditors ...missioncontrol.RequestEditorFn) (*missioncontrol.GetLdapAuthenticationProfilesResponse, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockAPIClient) GetLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...missioncontrol.RequestEditorFn) (*missioncontrol.GetLdapAuthenticationProfileResponse, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockAPIClient) CreateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, body missioncontrol.CreateLdapAuthenticationProfileJSONRequestBody, reqEditors ...missioncontrol.RequestEditorFn) (*missioncontrol.CreateLdapAuthenticationProfileResponse, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockAPIClient) UpdateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, body missioncontrol.UpdateLdapAuthenticationProfileJSONRequestBody, reqEditors ...missioncontrol.RequestEditorFn) (*missioncontrol.UpdateLdapAuthenticationProfileResponse, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockAPIClient) DeleteLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...missioncontrol.RequestEditorFn) (*missioncontrol.DeleteLdapAuthenticationProfileResponse, error) {
+	return nil, errors.New("not implemented")
+}
+
 func (m *MockAPIClient) CreateConnectionEndpointWithResponse(ctx context.Context, serviceId string, body missioncontrol.CreateConnectionEndpointJSONRequestBody, reqEditors ...missioncontrol.RequestEditorFn) (*missioncontrol.CreateConnectionEndpointResponse, error) {
 	return nil, errors.New("not implemented")
 }

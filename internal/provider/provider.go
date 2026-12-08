@@ -11,6 +11,7 @@ import (
 	"terraform-provider-solacecloud/internal/provider/certificateauthority"
 	"terraform-provider-solacecloud/internal/provider/connectionendpoint"
 	"terraform-provider-solacecloud/internal/provider/environment"
+	"terraform-provider-solacecloud/internal/provider/ldapauthenticationprofile"
 	"terraform-provider-solacecloud/internal/provider/ldapmanagementaccess"
 	"terraform-provider-solacecloud/internal/shared"
 	"terraform-provider-solacecloud/missioncontrol"
@@ -73,19 +74,19 @@ func (p *solaceCloudProvider) Schema(_ context.Context, _ provider.SchemaRequest
 				Required:    false,
 				Optional:    true,
 				Sensitive:   false,
-				Description: "Base URL for REST API Endpoints. The PubSub+ Home Cloud your account is located determines the base URL you use.  ex: https://api.solace.cloud/",
+				Description: "Base URL for REST API endpoints. The regional location of your account's Solace Home Cloud determines the base URL you use. The default is https://production-api.solace.cloud. For more information, see https://docs.solace.com/Cloud/Security/security-home-cloud.htm.",
 			},
 			"api_token": schema.StringAttribute{
 				Required:    false,
 				Optional:    true,
 				Sensitive:   true,
-				Description: "Token for authenticating with the Solace Cloud API. Can be set as Env Variable SOLACE_APITOKEN",
+				Description: "Token for authenticating with the Solace Cloud API. You can also set it with the SOLACECLOUD_API_TOKEN environment variable.",
 			},
 			"api_polling_interval": schema.Int64Attribute{
 				Required:    false,
 				Optional:    true,
 				Sensitive:   false,
-				Description: "Polling Interval in seconds for API calls that need to wait untill a process changes status. For example wait until a SC service is marked as COMPLETED. Default value is 30 seconds",
+				Description: "Polling interval in seconds for API calls that need to wait until a process changes status. For example, the provider waits until an event broker service is marked as COMPLETED. The default is 30 seconds.",
 			},
 		},
 	}
@@ -246,5 +247,6 @@ func (p *solaceCloudProvider) Resources(_ context.Context) []func() resource.Res
 		ldapmanagementaccess.NewLdapManagementAccessResource,
 		certificateauthority.NewClientCertificateAuthorityResource,
 		certificateauthority.NewDomainCertificateAuthorityResource,
+		ldapauthenticationprofile.NewLdapAuthenticationProfileResource,
 	}
 }

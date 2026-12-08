@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -111,6 +112,43 @@ func TestProviderBaseURLConfiguration(t *testing.T) {
 			}
 
 		})
+	}
+}
+
+func TestProviderAPITokenDescriptionNamesTheEnvVarConfigureReads(t *testing.T) {
+	p := &solaceCloudProvider{version: "test"}
+	schemaResp := &provider.SchemaResponse{}
+	p.Schema(context.Background(), provider.SchemaRequest{}, schemaResp)
+
+	description := schemaResp.Schema.Attributes["api_token"].GetDescription()
+	envVars := regexp.MustCompile(`\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b`).FindAllString(description, -1)
+	if len(envVars) != 1 {
+		t.Fatalf("api_token description must name exactly one environment variable, found %v in %q", envVars, description)
+	}
+
+	t.Setenv("SOLACECLOUD_API_TOKEN", "")
+	t.Setenv(envVars[0], "token-from-env")
+
+	config := tftypes.NewValue(tftypes.Object{
+		AttributeTypes: map[string]tftypes.Type{
+			"base_url":             tftypes.String,
+			"api_token":            tftypes.String,
+			"api_polling_interval": tftypes.Number,
+		},
+	}, map[string]tftypes.Value{
+		"base_url":             tftypes.NewValue(tftypes.String, nil),
+		"api_token":            tftypes.NewValue(tftypes.String, nil),
+		"api_polling_interval": tftypes.NewValue(tftypes.Number, nil),
+	})
+	resp := &provider.ConfigureResponse{}
+	p.Configure(context.Background(), provider.ConfigureRequest{
+		Config: tfsdk.Config{Raw: config, Schema: schemaResp.Schema},
+	}, resp)
+
+	for _, diag := range resp.Diagnostics.Errors() {
+		if diag.Summary() == "Missing Solace Cloud API Token" {
+			t.Fatalf("api_token description names %s, but setting it does not configure the token", envVars[0])
+		}
 	}
 }
 

@@ -89,6 +89,21 @@ const (
 	GetConnectionEndpointK8sServiceTypeNODEPORT     GetConnectionEndpointK8sServiceType = "NODEPORT"
 )
 
+// Defines values for LdapDeref.
+const (
+	LdapDerefALWAYS LdapDeref = "ALWAYS"
+	LdapDerefBASE   LdapDeref = "BASE"
+	LdapDerefNEVER  LdapDeref = "NEVER"
+	LdapDerefSEARCH LdapDeref = "SEARCH"
+)
+
+// Defines values for LdapSearchScope.
+const (
+	LdapSearchScopeBASE     LdapSearchScope = "BASE"
+	LdapSearchScopeONELEVEL LdapSearchScope = "ONE_LEVEL"
+	LdapSearchScopeSUBTREE  LdapSearchScope = "SUBTREE"
+)
+
 // Defines values for MsgVpnAuthenticationBasicType.
 const (
 	INTERNAL MsgVpnAuthenticationBasicType = "INTERNAL"
@@ -1086,6 +1101,78 @@ type CreateDomainCertificateAuthority struct {
 	Name string `json:"name"`
 }
 
+// CreateLdapAuthenticationProfile defines model for CreateLdapAuthenticationProfile.
+type CreateLdapAuthenticationProfile struct {
+	// AdminDn The distinguished name used by the event broker service to bind to the LDAP directory when searching for users.
+	AdminDn *string `json:"adminDn,omitempty"`
+
+	// AdminPassword The password used by the event broker service to bind to the LDAP directory when searching for users. This field is never returned in a response. Omitting it from an update request keeps the stored password; a blank value is rejected, because a stored password cannot be cleared.
+	AdminPassword *string `json:"adminPassword,omitempty"`
+
+	// AllowUnauthenticatedAuthentication Indicates whether clients that provide an empty password are authenticated without an LDAP bind. A value of 'true' indicates unauthenticated authentication is allowed and 'false' indicates it is not. The default is 'false'.
+	AllowUnauthenticatedAuthentication *bool `json:"allowUnauthenticatedAuthentication,omitempty"`
+
+	// Enabled Indicates whether the LDAP authentication profile is enabled. A value of 'true' indicates the profile is enabled and 'false' indicates it is disabled. A profile cannot be enabled without a search base distinguished name.
+	Enabled bool `json:"enabled"`
+
+	// GroupMembershipSecondarySearchBaseDn The base distinguished name where the secondary group membership search begins.
+	GroupMembershipSecondarySearchBaseDn *string `json:"groupMembershipSecondarySearchBaseDn,omitempty"`
+
+	// GroupMembershipSecondarySearchDeref Specifies when the secondary group membership search dereferences LDAP aliases.
+	GroupMembershipSecondarySearchDeref *LdapDeref `json:"groupMembershipSecondarySearchDeref,omitempty"`
+
+	// GroupMembershipSecondarySearchEnabled Indicates whether a secondary search resolves group membership after the primary search. A value of 'true' indicates the secondary search is enabled and 'false' indicates it is not. The default is 'false'.
+	GroupMembershipSecondarySearchEnabled *bool `json:"groupMembershipSecondarySearchEnabled,omitempty"`
+
+	// GroupMembershipSecondarySearchFilter The LDAP filter used by the secondary group membership search to match entries.
+	GroupMembershipSecondarySearchFilter *string `json:"groupMembershipSecondarySearchFilter,omitempty"`
+
+	// GroupMembershipSecondarySearchFilterAttributeFromPrimarySearch The attribute from the primary search result to substitute into the secondary group membership search filter.
+	GroupMembershipSecondarySearchFilterAttributeFromPrimarySearch *string `json:"groupMembershipSecondarySearchFilterAttributeFromPrimarySearch,omitempty"`
+
+	// GroupMembershipSecondarySearchFollowContinuationReferences Indicates whether the secondary group membership search follows continuation references returned by the LDAP server. A value of 'true' indicates continuation references are followed and 'false' indicates they are not. The default is 'true'.
+	GroupMembershipSecondarySearchFollowContinuationReferences *bool `json:"groupMembershipSecondarySearchFollowContinuationReferences,omitempty"`
+
+	// GroupMembershipSecondarySearchScope Specifies how far below the search base distinguished name the secondary group membership search descends.
+	GroupMembershipSecondarySearchScope *LdapSearchScope `json:"groupMembershipSecondarySearchScope,omitempty"`
+
+	// GroupMembershipSecondarySearchTimeout The number of seconds the secondary group membership search waits for the LDAP server to respond. The valid range is 1-40. The default is 5.
+	GroupMembershipSecondarySearchTimeout *int32 `json:"groupMembershipSecondarySearchTimeout,omitempty"`
+
+	// LdapServerOne The URI of the first LDAP server the event broker service contacts. Required on create. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerOne string `json:"ldapServerOne"`
+
+	// LdapServerThree The URI of the third LDAP server, contacted when neither of the first two responds. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerThree *string `json:"ldapServerThree,omitempty"`
+
+	// LdapServerTwo The URI of the second LDAP server, contacted when the first does not respond. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerTwo *string `json:"ldapServerTwo,omitempty"`
+
+	// Name The name of the LDAP authentication profile. The name must be 1-32 characters using only letters, digits, and underscores. The name must be unique within the event broker service and cannot be changed after the profile is created.
+	Name string `json:"name"`
+
+	// SearchBaseDn The base distinguished name where the primary LDAP search for users begins.
+	SearchBaseDn string `json:"searchBaseDn"`
+
+	// SearchDeref Specifies when the secondary group membership search dereferences LDAP aliases.
+	SearchDeref *LdapDeref `json:"searchDeref,omitempty"`
+
+	// SearchFilter The LDAP filter used by the primary search to match entries.
+	SearchFilter *string `json:"searchFilter,omitempty"`
+
+	// SearchFollowContinuationReferences Indicates whether the primary search follows continuation references returned by the LDAP server. A value of 'true' indicates continuation references are followed and 'false' indicates they are not. The default is 'true'.
+	SearchFollowContinuationReferences *bool `json:"searchFollowContinuationReferences,omitempty"`
+
+	// SearchScope Specifies how far below the search base distinguished name the secondary group membership search descends.
+	SearchScope *LdapSearchScope `json:"searchScope,omitempty"`
+
+	// SearchTimeout The number of seconds the primary search waits for the LDAP server to respond. The valid range is 1-40. The default is 5.
+	SearchTimeout *int32 `json:"searchTimeout,omitempty"`
+
+	// StartTls Indicates whether the event broker service upgrades the LDAP connection to TLS using StartTLS. A value of 'true' indicates StartTLS is enabled and 'false' indicates it is not. The default is 'false'.
+	StartTls *bool `json:"startTls,omitempty"`
+}
+
 // CreateLdapManagementAccess defines model for CreateLdapManagementAccess.
 type CreateLdapManagementAccess struct {
 	// Enabled Indicates whether management users are authenticated against the LDAP authentication profile. The valid values are 'true' (enabled) or 'false' (disabled).
@@ -1444,6 +1531,12 @@ type GetAllDomainCertificateAuthoritiesResponse struct {
 	Meta map[string]map[string]interface{} `json:"meta"`
 }
 
+// GetAllLdapAuthenticationProfilesResponse defines model for GetAllLdapAuthenticationProfilesResponse.
+type GetAllLdapAuthenticationProfilesResponse struct {
+	Data []LdapAuthenticationProfile       `json:"data"`
+	Meta map[string]map[string]interface{} `json:"meta"`
+}
+
 // GetConnectionEndpoint A collection of networking protocol and port configurations that permit applications to connect to the event broker service.
 type GetConnectionEndpoint struct {
 	// AccessType The connectivity for the connection endpoint. This can be through private IP addresses (PRIVATE) or public internet (PUBLIC).
@@ -1549,6 +1642,93 @@ type InstallCertificateRequest struct {
 	Passphrase *string `json:"passphrase,omitempty"`
 }
 
+// LdapAuthenticationProfile defines model for LdapAuthenticationProfile.
+type LdapAuthenticationProfile struct {
+	// AdminDn The distinguished name used by the event broker service to bind to the LDAP directory when searching for users.
+	AdminDn *string `json:"adminDn,omitempty"`
+
+	// AdminPassword The password used by the event broker service to bind to the LDAP directory when searching for users. This field is never returned in a response. Omitting it from an update request keeps the stored password; a blank value is rejected, because a stored password cannot be cleared.
+	AdminPassword *string `json:"adminPassword,omitempty"`
+
+	// AllowUnauthenticatedAuthentication Indicates whether clients that provide an empty password are authenticated without an LDAP bind. A value of 'true' indicates unauthenticated authentication is allowed and 'false' indicates it is not. The default is 'false'.
+	AllowUnauthenticatedAuthentication *bool `json:"allowUnauthenticatedAuthentication,omitempty"`
+
+	// Enabled Indicates whether the LDAP authentication profile is enabled. A value of 'true' indicates the profile is enabled and 'false' indicates it is disabled. A profile cannot be enabled without a search base distinguished name.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// GroupMembershipSecondarySearchBaseDn The base distinguished name where the secondary group membership search begins.
+	GroupMembershipSecondarySearchBaseDn *string `json:"groupMembershipSecondarySearchBaseDn,omitempty"`
+
+	// GroupMembershipSecondarySearchDeref Specifies when the secondary group membership search dereferences LDAP aliases.
+	GroupMembershipSecondarySearchDeref *LdapDeref `json:"groupMembershipSecondarySearchDeref,omitempty"`
+
+	// GroupMembershipSecondarySearchEnabled Indicates whether a secondary search resolves group membership after the primary search. A value of 'true' indicates the secondary search is enabled and 'false' indicates it is not. The default is 'false'.
+	GroupMembershipSecondarySearchEnabled *bool `json:"groupMembershipSecondarySearchEnabled,omitempty"`
+
+	// GroupMembershipSecondarySearchFilter The LDAP filter used by the secondary group membership search to match entries.
+	GroupMembershipSecondarySearchFilter *string `json:"groupMembershipSecondarySearchFilter,omitempty"`
+
+	// GroupMembershipSecondarySearchFilterAttributeFromPrimarySearch The attribute from the primary search result to substitute into the secondary group membership search filter.
+	GroupMembershipSecondarySearchFilterAttributeFromPrimarySearch *string `json:"groupMembershipSecondarySearchFilterAttributeFromPrimarySearch,omitempty"`
+
+	// GroupMembershipSecondarySearchFollowContinuationReferences Indicates whether the secondary group membership search follows continuation references returned by the LDAP server. A value of 'true' indicates continuation references are followed and 'false' indicates they are not. The default is 'true'.
+	GroupMembershipSecondarySearchFollowContinuationReferences *bool `json:"groupMembershipSecondarySearchFollowContinuationReferences,omitempty"`
+
+	// GroupMembershipSecondarySearchScope Specifies how far below the search base distinguished name the secondary group membership search descends.
+	GroupMembershipSecondarySearchScope *LdapSearchScope `json:"groupMembershipSecondarySearchScope,omitempty"`
+
+	// GroupMembershipSecondarySearchTimeout The number of seconds the secondary group membership search waits for the LDAP server to respond. The valid range is 1-40. The default is 5.
+	GroupMembershipSecondarySearchTimeout *int32 `json:"groupMembershipSecondarySearchTimeout,omitempty"`
+
+	// Id The unique identifier for the LDAP authentication profile. The identifier is the profile name.
+	Id *string `json:"id,omitempty"`
+
+	// LdapServerOne The URI of the first LDAP server the event broker service contacts. Required on create. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerOne *string `json:"ldapServerOne,omitempty"`
+
+	// LdapServerThree The URI of the third LDAP server, contacted when neither of the first two responds. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerThree *string `json:"ldapServerThree,omitempty"`
+
+	// LdapServerTwo The URI of the second LDAP server, contacted when the first does not respond. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerTwo *string `json:"ldapServerTwo,omitempty"`
+
+	// Name The name of the LDAP authentication profile. The name must be 1-32 characters using only letters, digits, and underscores. The name must be unique within the event broker service and cannot be changed after the profile is created.
+	Name *string `json:"name,omitempty"`
+
+	// SearchBaseDn The base distinguished name where the primary LDAP search for users begins.
+	SearchBaseDn *string `json:"searchBaseDn,omitempty"`
+
+	// SearchDeref Specifies when the secondary group membership search dereferences LDAP aliases.
+	SearchDeref *LdapDeref `json:"searchDeref,omitempty"`
+
+	// SearchFilter The LDAP filter used by the primary search to match entries.
+	SearchFilter *string `json:"searchFilter,omitempty"`
+
+	// SearchFollowContinuationReferences Indicates whether the primary search follows continuation references returned by the LDAP server. A value of 'true' indicates continuation references are followed and 'false' indicates they are not. The default is 'true'.
+	SearchFollowContinuationReferences *bool `json:"searchFollowContinuationReferences,omitempty"`
+
+	// SearchScope Specifies how far below the search base distinguished name the secondary group membership search descends.
+	SearchScope *LdapSearchScope `json:"searchScope,omitempty"`
+
+	// SearchTimeout The number of seconds the primary search waits for the LDAP server to respond. The valid range is 1-40. The default is 5.
+	SearchTimeout *int32 `json:"searchTimeout,omitempty"`
+
+	// StartTls Indicates whether the event broker service upgrades the LDAP connection to TLS using StartTLS. A value of 'true' indicates StartTLS is enabled and 'false' indicates it is not. The default is 'false'.
+	StartTls *bool `json:"startTls,omitempty"`
+
+	// Type The type of object for informational purposes.
+	Type *string `json:"type,omitempty"`
+}
+
+// LdapAuthenticationProfileResponse defines model for LdapAuthenticationProfileResponse.
+type LdapAuthenticationProfileResponse struct {
+	Data LdapAuthenticationProfile         `json:"data"`
+	Meta map[string]map[string]interface{} `json:"meta"`
+}
+
+// LdapDeref Specifies when the secondary group membership search dereferences LDAP aliases.
+type LdapDeref string
+
 // LdapManagementAccess defines model for LdapManagementAccess.
 type LdapManagementAccess struct {
 	// Enabled Indicates whether management users are authenticated against the LDAP authentication profile. The valid values are 'true' (enabled) or 'false' (disabled).
@@ -1585,6 +1765,9 @@ type LdapProfile struct {
 	// Name The name of the LDAP profile.
 	Name *string `json:"name,omitempty"`
 }
+
+// LdapSearchScope Specifies how far below the search base distinguished name the secondary group membership search descends.
+type LdapSearchScope string
 
 // LimitClassUsage The service class usage and limits
 type LimitClassUsage struct {
@@ -2435,6 +2618,78 @@ type UpdateConnectionEndpointAccessType string
 // UpdateConnectionEndpointK8sServiceType The connectivity configuration that is used in the Kubernetes cluster.
 type UpdateConnectionEndpointK8sServiceType string
 
+// UpdateLdapAuthenticationProfile defines model for UpdateLdapAuthenticationProfile.
+type UpdateLdapAuthenticationProfile struct {
+	// AdminDn The distinguished name used by the event broker service to bind to the LDAP directory when searching for users.
+	AdminDn *string `json:"adminDn,omitempty"`
+
+	// AdminPassword The password used by the event broker service to bind to the LDAP directory when searching for users. This field is never returned in a response. Omitting it from an update request keeps the stored password; a blank value is rejected, because a stored password cannot be cleared.
+	AdminPassword *string `json:"adminPassword,omitempty"`
+
+	// AllowUnauthenticatedAuthentication Indicates whether clients that provide an empty password are authenticated without an LDAP bind. A value of 'true' indicates unauthenticated authentication is allowed and 'false' indicates it is not. The default is 'false'.
+	AllowUnauthenticatedAuthentication *bool `json:"allowUnauthenticatedAuthentication,omitempty"`
+
+	// Enabled Indicates whether the LDAP authentication profile is enabled. A value of 'true' indicates the profile is enabled and 'false' indicates it is disabled. A profile cannot be enabled without a search base distinguished name.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// GroupMembershipSecondarySearchBaseDn The base distinguished name where the secondary group membership search begins.
+	GroupMembershipSecondarySearchBaseDn *string `json:"groupMembershipSecondarySearchBaseDn,omitempty"`
+
+	// GroupMembershipSecondarySearchDeref Specifies when the secondary group membership search dereferences LDAP aliases.
+	GroupMembershipSecondarySearchDeref *LdapDeref `json:"groupMembershipSecondarySearchDeref,omitempty"`
+
+	// GroupMembershipSecondarySearchEnabled Indicates whether a secondary search resolves group membership after the primary search. A value of 'true' indicates the secondary search is enabled and 'false' indicates it is not. The default is 'false'.
+	GroupMembershipSecondarySearchEnabled *bool `json:"groupMembershipSecondarySearchEnabled,omitempty"`
+
+	// GroupMembershipSecondarySearchFilter The LDAP filter used by the secondary group membership search to match entries.
+	GroupMembershipSecondarySearchFilter *string `json:"groupMembershipSecondarySearchFilter,omitempty"`
+
+	// GroupMembershipSecondarySearchFilterAttributeFromPrimarySearch The attribute from the primary search result to substitute into the secondary group membership search filter.
+	GroupMembershipSecondarySearchFilterAttributeFromPrimarySearch *string `json:"groupMembershipSecondarySearchFilterAttributeFromPrimarySearch,omitempty"`
+
+	// GroupMembershipSecondarySearchFollowContinuationReferences Indicates whether the secondary group membership search follows continuation references returned by the LDAP server. A value of 'true' indicates continuation references are followed and 'false' indicates they are not. The default is 'true'.
+	GroupMembershipSecondarySearchFollowContinuationReferences *bool `json:"groupMembershipSecondarySearchFollowContinuationReferences,omitempty"`
+
+	// GroupMembershipSecondarySearchScope Specifies how far below the search base distinguished name the secondary group membership search descends.
+	GroupMembershipSecondarySearchScope *LdapSearchScope `json:"groupMembershipSecondarySearchScope,omitempty"`
+
+	// GroupMembershipSecondarySearchTimeout The number of seconds the secondary group membership search waits for the LDAP server to respond. The valid range is 1-40. The default is 5.
+	GroupMembershipSecondarySearchTimeout *int32 `json:"groupMembershipSecondarySearchTimeout,omitempty"`
+
+	// LdapServerOne The URI of the first LDAP server the event broker service contacts. Required on create. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerOne *string `json:"ldapServerOne,omitempty"`
+
+	// LdapServerThree The URI of the third LDAP server, contacted when neither of the first two responds. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerThree *string `json:"ldapServerThree,omitempty"`
+
+	// LdapServerTwo The URI of the second LDAP server, contacted when the first does not respond. Use the ldap:// or ldaps:// scheme. Omitting this field from an update request leaves the configured server unchanged.
+	LdapServerTwo *string `json:"ldapServerTwo,omitempty"`
+
+	// Name The name of the LDAP authentication profile. The name must be 1-32 characters using only letters, digits, and underscores. The name must be unique within the event broker service and cannot be changed after the profile is created.
+	Name *string `json:"name,omitempty"`
+
+	// SearchBaseDn The base distinguished name where the primary LDAP search for users begins.
+	SearchBaseDn *string `json:"searchBaseDn,omitempty"`
+
+	// SearchDeref Specifies when the secondary group membership search dereferences LDAP aliases.
+	SearchDeref *LdapDeref `json:"searchDeref,omitempty"`
+
+	// SearchFilter The LDAP filter used by the primary search to match entries.
+	SearchFilter *string `json:"searchFilter,omitempty"`
+
+	// SearchFollowContinuationReferences Indicates whether the primary search follows continuation references returned by the LDAP server. A value of 'true' indicates continuation references are followed and 'false' indicates they are not. The default is 'true'.
+	SearchFollowContinuationReferences *bool `json:"searchFollowContinuationReferences,omitempty"`
+
+	// SearchScope Specifies how far below the search base distinguished name the secondary group membership search descends.
+	SearchScope *LdapSearchScope `json:"searchScope,omitempty"`
+
+	// SearchTimeout The number of seconds the primary search waits for the LDAP server to respond. The valid range is 1-40. The default is 5.
+	SearchTimeout *int32 `json:"searchTimeout,omitempty"`
+
+	// StartTls Indicates whether the event broker service upgrades the LDAP connection to TLS using StartTLS. A value of 'true' indicates StartTLS is enabled and 'false' indicates it is not. The default is 'false'.
+	StartTls *bool `json:"startTls,omitempty"`
+}
+
 // UpdateLdapManagementAccess defines model for UpdateLdapManagementAccess.
 type UpdateLdapManagementAccess struct {
 	// Enabled Indicates whether management users are authenticated against the LDAP authentication profile. The valid values are 'true' (enabled) or 'false' (disabled).
@@ -2701,6 +2956,15 @@ type GetDomainCertificateAuthoritiesParams struct {
 	PageSize *int32 `form:"pageSize,omitempty" json:"pageSize,omitempty"`
 }
 
+// GetLdapAuthenticationProfilesParams defines parameters for GetLdapAuthenticationProfiles.
+type GetLdapAuthenticationProfilesParams struct {
+	// PageNumber The page number to return, starting at 1.
+	PageNumber *int32 `form:"pageNumber,omitempty" json:"pageNumber,omitempty"`
+
+	// PageSize The number of LDAP authentication profiles to return per page.
+	PageSize *int32 `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
 // GetServiceOperationsParams defines parameters for GetServiceOperations.
 type GetServiceOperationsParams struct {
 	// OperationTypes Filter the returned query results by the type of operation being performed on the event broker service. The filtering options include: <li><code>haSwitchover</code> - A high-availability switchover operation.</li>
@@ -2797,6 +3061,12 @@ type CreateDomainCertificateAuthorityJSONRequestBody = CreateDomainCertificateAu
 
 // UpdateDomainCertificateAuthorityJSONRequestBody defines body for UpdateDomainCertificateAuthority for application/json ContentType.
 type UpdateDomainCertificateAuthorityJSONRequestBody = ReplaceDomainCertificateAuthority
+
+// CreateLdapAuthenticationProfileJSONRequestBody defines body for CreateLdapAuthenticationProfile for application/json ContentType.
+type CreateLdapAuthenticationProfileJSONRequestBody = CreateLdapAuthenticationProfile
+
+// UpdateLdapAuthenticationProfileJSONRequestBody defines body for UpdateLdapAuthenticationProfile for application/json ContentType.
+type UpdateLdapAuthenticationProfileJSONRequestBody = UpdateLdapAuthenticationProfile
 
 // UpdateLdapManagementAccessJSONRequestBody defines body for UpdateLdapManagementAccess for application/json ContentType.
 type UpdateLdapManagementAccessJSONRequestBody = UpdateLdapManagementAccess
@@ -3083,6 +3353,25 @@ type ClientInterface interface {
 	UpdateDomainCertificateAuthorityWithBody(ctx context.Context, serviceId string, certificateAuthorityName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	UpdateDomainCertificateAuthority(ctx context.Context, serviceId string, certificateAuthorityName string, body UpdateDomainCertificateAuthorityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLdapAuthenticationProfiles request
+	GetLdapAuthenticationProfiles(ctx context.Context, serviceId string, params *GetLdapAuthenticationProfilesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateLdapAuthenticationProfileWithBody request with any body
+	CreateLdapAuthenticationProfileWithBody(ctx context.Context, serviceId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateLdapAuthenticationProfile(ctx context.Context, serviceId string, body CreateLdapAuthenticationProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteLdapAuthenticationProfile request
+	DeleteLdapAuthenticationProfile(ctx context.Context, serviceId string, profileName string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLdapAuthenticationProfile request
+	GetLdapAuthenticationProfile(ctx context.Context, serviceId string, profileName string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateLdapAuthenticationProfileWithBody request with any body
+	UpdateLdapAuthenticationProfileWithBody(ctx context.Context, serviceId string, profileName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UpdateLdapAuthenticationProfile(ctx context.Context, serviceId string, profileName string, body UpdateLdapAuthenticationProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteLdapManagementAccess request
 	DeleteLdapManagementAccess(ctx context.Context, serviceId string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -3991,6 +4280,90 @@ func (c *Client) UpdateDomainCertificateAuthorityWithBody(ctx context.Context, s
 
 func (c *Client) UpdateDomainCertificateAuthority(ctx context.Context, serviceId string, certificateAuthorityName string, body UpdateDomainCertificateAuthorityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateDomainCertificateAuthorityRequest(c.Server, serviceId, certificateAuthorityName, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetLdapAuthenticationProfiles(ctx context.Context, serviceId string, params *GetLdapAuthenticationProfilesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLdapAuthenticationProfilesRequest(c.Server, serviceId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateLdapAuthenticationProfileWithBody(ctx context.Context, serviceId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateLdapAuthenticationProfileRequestWithBody(c.Server, serviceId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateLdapAuthenticationProfile(ctx context.Context, serviceId string, body CreateLdapAuthenticationProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateLdapAuthenticationProfileRequest(c.Server, serviceId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteLdapAuthenticationProfile(ctx context.Context, serviceId string, profileName string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteLdapAuthenticationProfileRequest(c.Server, serviceId, profileName)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetLdapAuthenticationProfile(ctx context.Context, serviceId string, profileName string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLdapAuthenticationProfileRequest(c.Server, serviceId, profileName)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateLdapAuthenticationProfileWithBody(ctx context.Context, serviceId string, profileName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateLdapAuthenticationProfileRequestWithBody(c.Server, serviceId, profileName, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateLdapAuthenticationProfile(ctx context.Context, serviceId string, profileName string, body UpdateLdapAuthenticationProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateLdapAuthenticationProfileRequest(c.Server, serviceId, profileName, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6910,6 +7283,261 @@ func NewUpdateDomainCertificateAuthorityRequestWithBody(server string, serviceId
 	return req, nil
 }
 
+// NewGetLdapAuthenticationProfilesRequest generates requests for GetLdapAuthenticationProfiles
+func NewGetLdapAuthenticationProfilesRequest(server string, serviceId string, params *GetLdapAuthenticationProfilesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "serviceId", runtime.ParamLocationPath, serviceId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v2/missionControl/eventBrokerServices/%s/ldapAuthenticationProfiles", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.PageNumber != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pageNumber", runtime.ParamLocationQuery, *params.PageNumber); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pageSize", runtime.ParamLocationQuery, *params.PageSize); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateLdapAuthenticationProfileRequest calls the generic CreateLdapAuthenticationProfile builder with application/json body
+func NewCreateLdapAuthenticationProfileRequest(server string, serviceId string, body CreateLdapAuthenticationProfileJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateLdapAuthenticationProfileRequestWithBody(server, serviceId, "application/json", bodyReader)
+}
+
+// NewCreateLdapAuthenticationProfileRequestWithBody generates requests for CreateLdapAuthenticationProfile with any type of body
+func NewCreateLdapAuthenticationProfileRequestWithBody(server string, serviceId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "serviceId", runtime.ParamLocationPath, serviceId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v2/missionControl/eventBrokerServices/%s/ldapAuthenticationProfiles", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteLdapAuthenticationProfileRequest generates requests for DeleteLdapAuthenticationProfile
+func NewDeleteLdapAuthenticationProfileRequest(server string, serviceId string, profileName string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "serviceId", runtime.ParamLocationPath, serviceId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "profileName", runtime.ParamLocationPath, profileName)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v2/missionControl/eventBrokerServices/%s/ldapAuthenticationProfiles/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetLdapAuthenticationProfileRequest generates requests for GetLdapAuthenticationProfile
+func NewGetLdapAuthenticationProfileRequest(server string, serviceId string, profileName string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "serviceId", runtime.ParamLocationPath, serviceId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "profileName", runtime.ParamLocationPath, profileName)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v2/missionControl/eventBrokerServices/%s/ldapAuthenticationProfiles/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateLdapAuthenticationProfileRequest calls the generic UpdateLdapAuthenticationProfile builder with application/json body
+func NewUpdateLdapAuthenticationProfileRequest(server string, serviceId string, profileName string, body UpdateLdapAuthenticationProfileJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateLdapAuthenticationProfileRequestWithBody(server, serviceId, profileName, "application/json", bodyReader)
+}
+
+// NewUpdateLdapAuthenticationProfileRequestWithBody generates requests for UpdateLdapAuthenticationProfile with any type of body
+func NewUpdateLdapAuthenticationProfileRequestWithBody(server string, serviceId string, profileName string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "serviceId", runtime.ParamLocationPath, serviceId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "profileName", runtime.ParamLocationPath, profileName)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v2/missionControl/eventBrokerServices/%s/ldapAuthenticationProfiles/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewDeleteLdapManagementAccessRequest generates requests for DeleteLdapManagementAccess
 func NewDeleteLdapManagementAccessRequest(server string, serviceId string) (*http.Request, error) {
 	var err error
@@ -8066,6 +8694,25 @@ type ClientWithResponsesInterface interface {
 	UpdateDomainCertificateAuthorityWithBodyWithResponse(ctx context.Context, serviceId string, certificateAuthorityName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateDomainCertificateAuthorityResponse, error)
 
 	UpdateDomainCertificateAuthorityWithResponse(ctx context.Context, serviceId string, certificateAuthorityName string, body UpdateDomainCertificateAuthorityJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateDomainCertificateAuthorityResponse, error)
+
+	// GetLdapAuthenticationProfilesWithResponse request
+	GetLdapAuthenticationProfilesWithResponse(ctx context.Context, serviceId string, params *GetLdapAuthenticationProfilesParams, reqEditors ...RequestEditorFn) (*GetLdapAuthenticationProfilesResponse, error)
+
+	// CreateLdapAuthenticationProfileWithBodyWithResponse request with any body
+	CreateLdapAuthenticationProfileWithBodyWithResponse(ctx context.Context, serviceId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateLdapAuthenticationProfileResponse, error)
+
+	CreateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, body CreateLdapAuthenticationProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateLdapAuthenticationProfileResponse, error)
+
+	// DeleteLdapAuthenticationProfileWithResponse request
+	DeleteLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...RequestEditorFn) (*DeleteLdapAuthenticationProfileResponse, error)
+
+	// GetLdapAuthenticationProfileWithResponse request
+	GetLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...RequestEditorFn) (*GetLdapAuthenticationProfileResponse, error)
+
+	// UpdateLdapAuthenticationProfileWithBodyWithResponse request with any body
+	UpdateLdapAuthenticationProfileWithBodyWithResponse(ctx context.Context, serviceId string, profileName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLdapAuthenticationProfileResponse, error)
+
+	UpdateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, body UpdateLdapAuthenticationProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLdapAuthenticationProfileResponse, error)
 
 	// DeleteLdapManagementAccessWithResponse request
 	DeleteLdapManagementAccessWithResponse(ctx context.Context, serviceId string, reqEditors ...RequestEditorFn) (*DeleteLdapManagementAccessResponse, error)
@@ -9453,6 +10100,150 @@ func (r UpdateDomainCertificateAuthorityResponse) StatusCode() int {
 	return 0
 }
 
+type GetLdapAuthenticationProfilesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetAllLdapAuthenticationProfilesResponse
+	JSON400      *ErrorResponse
+	JSON401      *ErrorResponse
+	JSON403      *ErrorResponse
+	JSON404      *ErrorResponse
+	JSON409      *ErrorResponse
+	JSON422      *ErrorResponse
+	JSON503      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLdapAuthenticationProfilesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLdapAuthenticationProfilesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type CreateLdapAuthenticationProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *OperationResponse
+	JSON400      *ErrorResponse
+	JSON401      *ErrorResponse
+	JSON403      *ErrorResponse
+	JSON404      *ErrorResponse
+	JSON409      *ErrorResponse
+	JSON422      *ErrorResponse
+	JSON503      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateLdapAuthenticationProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateLdapAuthenticationProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeleteLdapAuthenticationProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *OperationResponse
+	JSON400      *ErrorResponse
+	JSON401      *ErrorResponse
+	JSON403      *ErrorResponse
+	JSON404      *ErrorResponse
+	JSON409      *ErrorResponse
+	JSON422      *ErrorResponse
+	JSON503      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteLdapAuthenticationProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteLdapAuthenticationProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetLdapAuthenticationProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *LdapAuthenticationProfileResponse
+	JSON401      *ErrorResponse
+	JSON403      *ErrorResponse
+	JSON404      *ErrorResponse
+	JSON409      *ErrorResponse
+	JSON422      *ErrorResponse
+	JSON503      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLdapAuthenticationProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLdapAuthenticationProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UpdateLdapAuthenticationProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *OperationResponse
+	JSON400      *ErrorResponse
+	JSON401      *ErrorResponse
+	JSON403      *ErrorResponse
+	JSON404      *ErrorResponse
+	JSON409      *ErrorResponse
+	JSON422      *ErrorResponse
+	JSON503      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateLdapAuthenticationProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateLdapAuthenticationProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type DeleteLdapManagementAccessResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -10595,6 +11386,67 @@ func (c *ClientWithResponses) UpdateDomainCertificateAuthorityWithResponse(ctx c
 		return nil, err
 	}
 	return ParseUpdateDomainCertificateAuthorityResponse(rsp)
+}
+
+// GetLdapAuthenticationProfilesWithResponse request returning *GetLdapAuthenticationProfilesResponse
+func (c *ClientWithResponses) GetLdapAuthenticationProfilesWithResponse(ctx context.Context, serviceId string, params *GetLdapAuthenticationProfilesParams, reqEditors ...RequestEditorFn) (*GetLdapAuthenticationProfilesResponse, error) {
+	rsp, err := c.GetLdapAuthenticationProfiles(ctx, serviceId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLdapAuthenticationProfilesResponse(rsp)
+}
+
+// CreateLdapAuthenticationProfileWithBodyWithResponse request with arbitrary body returning *CreateLdapAuthenticationProfileResponse
+func (c *ClientWithResponses) CreateLdapAuthenticationProfileWithBodyWithResponse(ctx context.Context, serviceId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateLdapAuthenticationProfileResponse, error) {
+	rsp, err := c.CreateLdapAuthenticationProfileWithBody(ctx, serviceId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateLdapAuthenticationProfileResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, body CreateLdapAuthenticationProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateLdapAuthenticationProfileResponse, error) {
+	rsp, err := c.CreateLdapAuthenticationProfile(ctx, serviceId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateLdapAuthenticationProfileResponse(rsp)
+}
+
+// DeleteLdapAuthenticationProfileWithResponse request returning *DeleteLdapAuthenticationProfileResponse
+func (c *ClientWithResponses) DeleteLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...RequestEditorFn) (*DeleteLdapAuthenticationProfileResponse, error) {
+	rsp, err := c.DeleteLdapAuthenticationProfile(ctx, serviceId, profileName, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteLdapAuthenticationProfileResponse(rsp)
+}
+
+// GetLdapAuthenticationProfileWithResponse request returning *GetLdapAuthenticationProfileResponse
+func (c *ClientWithResponses) GetLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...RequestEditorFn) (*GetLdapAuthenticationProfileResponse, error) {
+	rsp, err := c.GetLdapAuthenticationProfile(ctx, serviceId, profileName, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLdapAuthenticationProfileResponse(rsp)
+}
+
+// UpdateLdapAuthenticationProfileWithBodyWithResponse request with arbitrary body returning *UpdateLdapAuthenticationProfileResponse
+func (c *ClientWithResponses) UpdateLdapAuthenticationProfileWithBodyWithResponse(ctx context.Context, serviceId string, profileName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLdapAuthenticationProfileResponse, error) {
+	rsp, err := c.UpdateLdapAuthenticationProfileWithBody(ctx, serviceId, profileName, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateLdapAuthenticationProfileResponse(rsp)
+}
+
+func (c *ClientWithResponses) UpdateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, body UpdateLdapAuthenticationProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLdapAuthenticationProfileResponse, error) {
+	rsp, err := c.UpdateLdapAuthenticationProfile(ctx, serviceId, profileName, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateLdapAuthenticationProfileResponse(rsp)
 }
 
 // DeleteLdapManagementAccessWithResponse request returning *DeleteLdapManagementAccessResponse
@@ -13666,6 +14518,374 @@ func ParseUpdateDomainCertificateAuthorityResponse(rsp *http.Response) (*UpdateD
 	}
 
 	response := &UpdateDomainCertificateAuthorityResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest OperationResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetLdapAuthenticationProfilesResponse parses an HTTP response from a GetLdapAuthenticationProfilesWithResponse call
+func ParseGetLdapAuthenticationProfilesResponse(rsp *http.Response) (*GetLdapAuthenticationProfilesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLdapAuthenticationProfilesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetAllLdapAuthenticationProfilesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateLdapAuthenticationProfileResponse parses an HTTP response from a CreateLdapAuthenticationProfileWithResponse call
+func ParseCreateLdapAuthenticationProfileResponse(rsp *http.Response) (*CreateLdapAuthenticationProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateLdapAuthenticationProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest OperationResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteLdapAuthenticationProfileResponse parses an HTTP response from a DeleteLdapAuthenticationProfileWithResponse call
+func ParseDeleteLdapAuthenticationProfileResponse(rsp *http.Response) (*DeleteLdapAuthenticationProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteLdapAuthenticationProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest OperationResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetLdapAuthenticationProfileResponse parses an HTTP response from a GetLdapAuthenticationProfileWithResponse call
+func ParseGetLdapAuthenticationProfileResponse(rsp *http.Response) (*GetLdapAuthenticationProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLdapAuthenticationProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LdapAuthenticationProfileResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateLdapAuthenticationProfileResponse parses an HTTP response from a UpdateLdapAuthenticationProfileWithResponse call
+func ParseUpdateLdapAuthenticationProfileResponse(rsp *http.Response) (*UpdateLdapAuthenticationProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateLdapAuthenticationProfileResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
