@@ -151,6 +151,20 @@ func (provider *TestInstance) SetupPartialCreationMocks(params ConfigurableParam
 		"GET",
 		provider.baseUrl+"/api/v2/missionControl/eventBrokerServices/failed-service-id",
 		JsonResponder(200, createFailedServiceResponse(params)))
+
+	// The failed service is saved to state, so the destroy that follows deletes it.
+	httpmock.RegisterResponder(
+		"DELETE",
+		provider.baseUrl+"/api/v2/missionControl/eventBrokerServices/failed-service-id",
+		JsonResponder(202, `{
+			"data": {
+				"id": "partial-delete-op",
+				"type": "operation",
+				"operationType": "deleteService",
+				"status": "PENDING",
+				"resourceId": "failed-service-id"
+			}
+		}`))
 }
 
 func createFailedServiceResponse(params ConfigurableParams) string {

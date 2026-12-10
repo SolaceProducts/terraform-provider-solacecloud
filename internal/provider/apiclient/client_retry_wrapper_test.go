@@ -138,6 +138,46 @@ func (m *MockCRUDClient) DeleteLdapManagementAccessWithResponse(ctx context.Cont
 	return args.Get(0).(*mc.DeleteLdapManagementAccessResponse), args.Error(1)
 }
 
+func (m *MockCRUDClient) GetLdapAuthenticationProfilesWithResponse(ctx context.Context, serviceId string, params *mc.GetLdapAuthenticationProfilesParams, reqEditors ...mc.RequestEditorFn) (*mc.GetLdapAuthenticationProfilesResponse, error) {
+	args := m.Called(ctx, serviceId, params, reqEditors)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*mc.GetLdapAuthenticationProfilesResponse), args.Error(1)
+}
+
+func (m *MockCRUDClient) GetLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...mc.RequestEditorFn) (*mc.GetLdapAuthenticationProfileResponse, error) {
+	args := m.Called(ctx, serviceId, profileName, reqEditors)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*mc.GetLdapAuthenticationProfileResponse), args.Error(1)
+}
+
+func (m *MockCRUDClient) CreateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, body mc.CreateLdapAuthenticationProfileJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.CreateLdapAuthenticationProfileResponse, error) {
+	args := m.Called(ctx, serviceId, body, reqEditors)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*mc.CreateLdapAuthenticationProfileResponse), args.Error(1)
+}
+
+func (m *MockCRUDClient) UpdateLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, body mc.UpdateLdapAuthenticationProfileJSONRequestBody, reqEditors ...mc.RequestEditorFn) (*mc.UpdateLdapAuthenticationProfileResponse, error) {
+	args := m.Called(ctx, serviceId, profileName, body, reqEditors)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*mc.UpdateLdapAuthenticationProfileResponse), args.Error(1)
+}
+
+func (m *MockCRUDClient) DeleteLdapAuthenticationProfileWithResponse(ctx context.Context, serviceId string, profileName string, reqEditors ...mc.RequestEditorFn) (*mc.DeleteLdapAuthenticationProfileResponse, error) {
+	args := m.Called(ctx, serviceId, profileName, reqEditors)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*mc.DeleteLdapAuthenticationProfileResponse), args.Error(1)
+}
+
 func (m *MockCRUDClient) GetServiceOperationWithResponse(ctx context.Context, serviceId string, operationId string, params *mc.GetServiceOperationParams, reqEditors ...mc.RequestEditorFn) (*mc.GetServiceOperationResponse, error) {
 	args := m.Called(ctx, serviceId, operationId, params, reqEditors)
 	if args.Get(0) == nil {
@@ -542,12 +582,15 @@ func TestRetryableClient_UpdateServiceWithBodyWithResponse_Success(t *testing.T)
 	body := strings.NewReader("{}")
 	expectedResponse := &mc.UpdateServiceResponse{}
 
-	mockApi.On("UpdateServiceWithBodyWithResponse", ctx, id, contentType, body, mock.AnythingOfType("[]missioncontrol.RequestEditorFn")).Return(expectedResponse, nil)
+	var sent []string
+	mockApi.On("UpdateServiceWithBodyWithResponse", ctx, id, contentType, mock.Anything, mock.AnythingOfType("[]missioncontrol.RequestEditorFn")).
+		Run(recordBody(t, &sent)).Return(expectedResponse, nil)
 
 	result, err := client.UpdateServiceWithBodyWithResponse(ctx, id, contentType, body)
 
 	assert.NoError(t, err)
 	assert.Equal(t, expectedResponse, result)
+	assert.Equal(t, []string{"{}"}, sent)
 	mockApi.AssertExpectations(t)
 }
 
@@ -561,13 +604,89 @@ func TestRetryableClient_UpdateMessageSpoolWithBodyWithResponse_Success(t *testi
 	body := strings.NewReader("{}")
 	expectedResponse := &mc.UpdateMessageSpoolResponse{}
 
-	mockApi.On("UpdateMessageSpoolWithBodyWithResponse", ctx, serviceId, contentType, body, mock.AnythingOfType("[]missioncontrol.RequestEditorFn")).Return(expectedResponse, nil)
+	var sent []string
+	mockApi.On("UpdateMessageSpoolWithBodyWithResponse", ctx, serviceId, contentType, mock.Anything, mock.AnythingOfType("[]missioncontrol.RequestEditorFn")).
+		Run(recordBody(t, &sent)).Return(expectedResponse, nil)
 
 	result, err := client.UpdateMessageSpoolWithBodyWithResponse(ctx, serviceId, contentType, body)
 
 	assert.NoError(t, err)
 	assert.Equal(t, expectedResponse, result)
+	assert.Equal(t, []string{"{}"}, sent)
 	mockApi.AssertExpectations(t)
+}
+
+func recordBody(t *testing.T, sent *[]string) func(mock.Arguments) {
+	return func(args mock.Arguments) {
+		raw, err := io.ReadAll(args.Get(3).(io.Reader))
+		if err != nil {
+			t.Fatalf("could not read the request body: %v", err)
+		}
+		*sent = append(*sent, string(raw))
+	}
+}
+
+func httpStatus(code int) *http.Response {
+	return &http.Response{StatusCode: code}
+}
+
+func TestRetryableClient_UpdateServiceWithBodyWithResponse_RetrySendsSameBody(t *testing.T) {
+	mockApi := &MockCRUDClient{}
+	client := NewRetryableClient(mockApi, 3, 0)
+	ctx := context.Background()
+	const want = `{"name":"renamed"}`
+
+	var sent []string
+	mockApi.On("UpdateServiceWithBodyWithResponse", ctx, "test-id", "application/json", mock.Anything, mock.Anything).
+		Run(recordBody(t, &sent)).Return(&mc.UpdateServiceResponse{HTTPResponse: httpStatus(503)}, nil).Once()
+	mockApi.On("UpdateServiceWithBodyWithResponse", ctx, "test-id", "application/json", mock.Anything, mock.Anything).
+		Run(recordBody(t, &sent)).Return(&mc.UpdateServiceResponse{HTTPResponse: httpStatus(200)}, nil).Once()
+
+	result, err := client.UpdateServiceWithBodyWithResponse(ctx, "test-id", "application/json", strings.NewReader(want))
+
+	assert.NoError(t, err)
+	assert.Equal(t, 200, result.StatusCode())
+	assert.Equal(t, []string{want, want}, sent)
+	mockApi.AssertExpectations(t)
+}
+
+func TestRetryableClient_UpdateMessageSpoolWithBodyWithResponse_RetrySendsSameBody(t *testing.T) {
+	mockApi := &MockCRUDClient{}
+	client := NewRetryableClient(mockApi, 3, 0)
+	ctx := context.Background()
+	const want = `{"messageSpoolSizeInGB":50}`
+
+	var sent []string
+	mockApi.On("UpdateMessageSpoolWithBodyWithResponse", ctx, "test-service-id", "application/json", mock.Anything, mock.Anything).
+		Run(recordBody(t, &sent)).Return(&mc.UpdateMessageSpoolResponse{HTTPResponse: httpStatus(503)}, nil).Once()
+	mockApi.On("UpdateMessageSpoolWithBodyWithResponse", ctx, "test-service-id", "application/json", mock.Anything, mock.Anything).
+		Run(recordBody(t, &sent)).Return(&mc.UpdateMessageSpoolResponse{HTTPResponse: httpStatus(202)}, nil).Once()
+
+	result, err := client.UpdateMessageSpoolWithBodyWithResponse(ctx, "test-service-id", "application/json", strings.NewReader(want))
+
+	assert.NoError(t, err)
+	assert.Equal(t, 202, result.StatusCode())
+	assert.Equal(t, []string{want, want}, sent)
+	mockApi.AssertExpectations(t)
+}
+
+type failingReader struct{}
+
+func (failingReader) Read([]byte) (int, error) { return 0, errors.New("disk on fire") }
+
+func TestRetryableClient_UpdateWithBody_UnreadableBodySendsNothing(t *testing.T) {
+	mockApi := &MockCRUDClient{}
+	client := NewRetryableClient(mockApi, 3, 0)
+	ctx := context.Background()
+
+	_, err := client.UpdateServiceWithBodyWithResponse(ctx, "test-id", "application/json", failingReader{})
+	assert.ErrorContains(t, err, "disk on fire")
+
+	_, err = client.UpdateMessageSpoolWithBodyWithResponse(ctx, "test-service-id", "application/json", failingReader{})
+	assert.ErrorContains(t, err, "disk on fire")
+
+	mockApi.AssertNotCalled(t, "UpdateServiceWithBodyWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+	mockApi.AssertNotCalled(t, "UpdateMessageSpoolWithBodyWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
 func TestRetryableClient_GetServiceOperationWithResponse_Success(t *testing.T) {
@@ -1163,4 +1282,55 @@ func TestRetryableClient_CertificateAuthorityOperationsRetryServerErrors(t *test
 			mockApi.AssertNumberOfCalls(t, tc.method, 2)
 		})
 	}
+}
+
+func TestRetryableClient_LdapAuthenticationProfile_RetriesServerErrors(t *testing.T) {
+	mockApi := &MockCRUDClient{}
+	client := NewRetryableClient(mockApi, 2, 0)
+	ctx := context.Background()
+	serverError := &http.Response{StatusCode: 502}
+	editors := mock.AnythingOfType("[]missioncontrol.RequestEditorFn")
+	profile := "corporate_ad"
+
+	pageNumber, pageSize := int32(2), int32(5)
+	listParams := &mc.GetLdapAuthenticationProfilesParams{PageNumber: &pageNumber, PageSize: &pageSize}
+	listOk := &mc.GetLdapAuthenticationProfilesResponse{}
+	mockApi.On("GetLdapAuthenticationProfilesWithResponse", ctx, dmrTestServiceId, listParams, editors).Return(&mc.GetLdapAuthenticationProfilesResponse{HTTPResponse: serverError}, nil).Once()
+	mockApi.On("GetLdapAuthenticationProfilesWithResponse", ctx, dmrTestServiceId, listParams, editors).Return(listOk, nil).Once()
+
+	getOk := &mc.GetLdapAuthenticationProfileResponse{}
+	mockApi.On("GetLdapAuthenticationProfileWithResponse", ctx, dmrTestServiceId, profile, editors).Return(&mc.GetLdapAuthenticationProfileResponse{HTTPResponse: serverError}, nil).Once()
+	mockApi.On("GetLdapAuthenticationProfileWithResponse", ctx, dmrTestServiceId, profile, editors).Return(getOk, nil).Once()
+
+	createBody := mc.CreateLdapAuthenticationProfileJSONRequestBody{Name: profile, Enabled: true, LdapServerOne: "ldap://ldap.example.org:389", SearchBaseDn: "dc=example,dc=org"}
+	createOk := &mc.CreateLdapAuthenticationProfileResponse{}
+	mockApi.On("CreateLdapAuthenticationProfileWithResponse", ctx, dmrTestServiceId, createBody, editors).Return(&mc.CreateLdapAuthenticationProfileResponse{HTTPResponse: serverError}, nil).Once()
+	mockApi.On("CreateLdapAuthenticationProfileWithResponse", ctx, dmrTestServiceId, createBody, editors).Return(createOk, nil).Once()
+
+	disabled := false
+	updateBody := mc.UpdateLdapAuthenticationProfileJSONRequestBody{Enabled: &disabled}
+	updateOk := &mc.UpdateLdapAuthenticationProfileResponse{}
+	mockApi.On("UpdateLdapAuthenticationProfileWithResponse", ctx, dmrTestServiceId, profile, updateBody, editors).Return(&mc.UpdateLdapAuthenticationProfileResponse{HTTPResponse: serverError}, nil).Once()
+	mockApi.On("UpdateLdapAuthenticationProfileWithResponse", ctx, dmrTestServiceId, profile, updateBody, editors).Return(updateOk, nil).Once()
+
+	deleteOk := &mc.DeleteLdapAuthenticationProfileResponse{}
+	mockApi.On("DeleteLdapAuthenticationProfileWithResponse", ctx, dmrTestServiceId, profile, editors).Return(&mc.DeleteLdapAuthenticationProfileResponse{HTTPResponse: serverError}, nil).Once()
+	mockApi.On("DeleteLdapAuthenticationProfileWithResponse", ctx, dmrTestServiceId, profile, editors).Return(deleteOk, nil).Once()
+
+	listed, err := client.GetLdapAuthenticationProfilesWithResponse(ctx, dmrTestServiceId, listParams)
+	assert.NoError(t, err)
+	assert.Same(t, listOk, listed)
+	got, err := client.GetLdapAuthenticationProfileWithResponse(ctx, dmrTestServiceId, profile)
+	assert.NoError(t, err)
+	assert.Same(t, getOk, got)
+	created, err := client.CreateLdapAuthenticationProfileWithResponse(ctx, dmrTestServiceId, createBody)
+	assert.NoError(t, err)
+	assert.Same(t, createOk, created)
+	updated, err := client.UpdateLdapAuthenticationProfileWithResponse(ctx, dmrTestServiceId, profile, updateBody)
+	assert.NoError(t, err)
+	assert.Same(t, updateOk, updated)
+	deleted, err := client.DeleteLdapAuthenticationProfileWithResponse(ctx, dmrTestServiceId, profile)
+	assert.NoError(t, err)
+	assert.Same(t, deleteOk, deleted)
+	mockApi.AssertExpectations(t)
 }

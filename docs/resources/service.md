@@ -272,6 +272,17 @@ To read connection endpoint information, use the `solacecloud_connection_endpoin
   * `primary_router_name` - The name of the primary router in the DMR cluster.
   * `supported_authentication_modes` - The authentication mode between the nodes in the DMR cluster.
 
+## When a Create Fails
+
+The event broker service exists as soon as the create request is accepted, so the provider saves its ID to the Terraform state at that point. If the creation then fails (the service reports `creationState` `FAILED`, or its status cannot be read), the apply fails, and Terraform keeps the service in the state as tainted:
+
+* The next `terraform apply` deletes the failed service and creates a new one.
+* `terraform destroy` deletes the failed service.
+
+A refresh of a failed service that has no broker details shows a warning and keeps the service in the state. Deleting a service that no longer exists succeeds.
+
+Earlier provider versions did not save a failed create to the state. An event broker service left behind that way is not managed by Terraform. Delete it in the Cloud Console, or import it with `terraform import` (below) and then delete it with `terraform destroy -target=solacecloud_service.<name>`. An imported failed service is not tainted, so do not run `terraform apply` on it before you delete it: the apply tries to update it and fails.
+
 ## Import
 
 You can import event broker services using the service ID:
